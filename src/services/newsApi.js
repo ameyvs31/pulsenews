@@ -1,22 +1,52 @@
-const BASE_URL = "https://newsapi.org/v2";
+const BASE_URL = "https://api.currentsapi.services/v1";
 
-export async function fetchNews({ category = "general", query = "" } = {}) {
-  const key = import.meta.env.VITE_NEWS_API_KEY;
+export async function fetchNews({
+  category = "general",
+  query = "",
+} = {}) {
+  const key = import.meta.env.VITE_CURRENTS_API_KEY;
 
   if (!key) {
-    throw new Error("News API key is missing. Add VITE_NEWS_API_KEY to your .env file.");
+    throw new Error(
+      "Currents API key is missing. Add VITE_CURRENTS_API_KEY to your .env file."
+    );
   }
 
-  const endpoint = query
-    ? `${BASE_URL}/everything?q=${encodeURIComponent(query)}&language=en&sortBy=publishedAt&pageSize=30&apiKey=${key}`
-    : `${BASE_URL}/top-headlines?country=us&category=${encodeURIComponent(category)}&pageSize=30&apiKey=${key}`;
+  let endpoint;
 
-  const response = await fetch(endpoint);
+  if (query.trim()) {
+    endpoint = `${BASE_URL}/search?keywords=${encodeURIComponent(
+      query.trim()
+    )}&language=en`;
+  } else {
+    endpoint = `${BASE_URL}/latest-news?language=en`;
+  }
+
+const response = await fetch(endpoint, {
+  headers: {
+    Authorization: `Bearer ${key}`,
+  },
+});
+
   const data = await response.json();
 
   if (!response.ok || data.status !== "ok") {
-    throw new Error(data.message || "Unable to load the latest stories.");
+    throw new Error(
+      data.message || "Unable to load the latest stories."
+    );
   }
 
-  return (data.articles || []).filter((article) => article.title && article.url);
+  return (data.news || [])
+    .filter((article) => article.title && article.url)
+    .map((article) => ({
+      title: article.title,
+      description: article.description || "",
+      url: article.url,
+      image: article.image || "",
+      publishedAt: article.published || "",
+      source: {
+        name: article.author || "Currents",
+      },
+      author: article.author || "",
+    }));
 }
